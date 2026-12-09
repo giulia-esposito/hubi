@@ -28,8 +28,18 @@ const STOPWORDS = new Set([
   "also", "some", "any", "all", "each", "other", "only", "more", "most", "very", "one", "two",
 ]);
 
+/**
+ * "Wellhub+", "WH+" and "Wellhub Plus" are one product, and the "+" is what tells it apart from the company name. Stripped like other punctuation,
+ * "Wellhub+" became "wellhub", a word in nearly every chunk, so a question about the product matched on its other words and found unrelated slides
+ * (found in the pilot, 2026-12-09: "How should I present Wellhub+ for my prospect?" returned ROI-chapter slides, and Hubi answered that the approved
+ * knowledge has nothing on Wellhub+, which is named in 486 chunks of 40 documents). All three spellings become one term, in the index and in the query.
+ */
+const WELLHUB_PLUS = /\b(?:wellhub|wh)\s*\+|\bwellhub\s+plus\b/gi;
+export const WELLHUB_PLUS_TERM = "wellhubplus";
+
 export function tokenize(text: string): string[] {
   return text
+    .replace(WELLHUB_PLUS, ` ${WELLHUB_PLUS_TERM} `)
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
