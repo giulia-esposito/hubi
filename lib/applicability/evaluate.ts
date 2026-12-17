@@ -122,9 +122,17 @@ export function applyApplicability(
      * document that merely matches translated filler words must not turn a general question into a region question.
      */
     queryTerms?: string[];
+    /**
+     * The answer does not depend on the user's region (lib/applicability/regionInvariant.ts). While the region is unknown, a region-specific chunk
+     * is then used like a Global one: nothing is withheld and the region is not asked for. Its own region label still shows in the prompt and the citation.
+     */
+    regionInvariant?: boolean;
   } = {}
 ): ApplicabilityDecision {
-  const statuses = ranked.map((r) => classifyChunk(r.chunk, taskRegions));
+  const statuses = ranked.map((r): ChunkRegionStatus => {
+    const status = classifyChunk(r.chunk, taskRegions);
+    return options.regionInvariant && status === "unresolved" ? "global" : status;
+  });
 
   const eligibleIdx: number[] = [];
   statuses.forEach((s, i) => {

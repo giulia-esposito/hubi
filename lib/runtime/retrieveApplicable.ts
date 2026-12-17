@@ -4,6 +4,7 @@ import { search, tokenize, type RetrievalIndex, type ScoredChunk } from "../retr
 import { searchWithExpansion, type ExpansionInfo } from "../retrieval/queryExpansion.ts";
 import { detectAudienceConflict } from "../applicability/audience.ts";
 import { searchContext } from "./sessionState.ts";
+import { isRegionInvariantQuestion } from "../applicability/regionInvariant.ts";
 import { inferRegionFromLanguage, languageRegionEnabled } from "../applicability/languageRegion.ts";
 import { applyIntentSlots, type IntentPassInfo } from "../retrieval/sourceIntent.ts";
 import { findScopeCandidates, type ScopeGroup } from "../applicability/scopeClarification.ts";
@@ -115,7 +116,7 @@ export function retrieveApplicable(
   }
 
   const raw = searchWithExpansion(index, retrievalQuery, options.expansion, OVER_FETCH_K);
-  let decision: ApplicabilityDecision = { ...applyApplicability(context.regions, raw, TOP_K, { regionCue: userMessages.some(refersToOwnRegion), strongRegionalRatio: STRONG_REGIONAL_RATIO, queryTerms: tokenize(retrievalQuery) }), taskCountries: context.countries };
+  let decision: ApplicabilityDecision = { ...applyApplicability(context.regions, raw, TOP_K, { regionCue: userMessages.some(refersToOwnRegion), strongRegionalRatio: STRONG_REGIONAL_RATIO, queryTerms: tokenize(retrievalQuery), regionInvariant: !userMessages.some(refersToOwnRegion) && isRegionInvariantQuestion(searchContext(userMessages).anchor) }), taskCountries: context.countries };
   let factPass: FactPassInfo = { triggered: false, reason: "not-artifact-request", factChunksInPassOne: 0, added: 0 };
 
   // A known region: add the best chunks written for it that the first pass left out.
