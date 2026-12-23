@@ -12,6 +12,8 @@ export interface SourceInput {
   citationUrl: string | null;
   /** The Content Registry's caveat for an Eligible with Restrictions source. */
   restriction?: string;
+  /** The source's last-updated date (YYYY-MM-DD), from the file or the registry. */
+  updated?: string;
 }
 
 export interface DisplaySource {
@@ -23,9 +25,20 @@ export interface DisplaySource {
   restriction?: string;
   /** The registry flags the source as possibly outdated: shown once for the whole answer, and as a flag on the source. */
   outdated?: boolean;
+  /** The most recent update date among the document's passages used (YYYY-MM-DD). */
+  updated?: string;
 }
 
 const MAX_SECTIONS = 3;
+const MAX_NAMED_IN_BANNER = 3;
+
+/** "Possibly outdated: A, B. Confirm before sharing with a client." Names the flagged sources instead of a generic warning. */
+export function outdatedNotice(rows: DisplaySource[]): string | null {
+  const flagged = rows.filter((r) => r.outdated);
+  if (flagged.length === 0) return null;
+  const names = flagged.length <= MAX_NAMED_IN_BANNER ? flagged.map((r) => r.title).join(", ") : `${flagged.length} of the ${rows.length} sources`;
+  return `Possibly outdated: ${names}. Confirm before sharing with a client.`;
+}
 
 /** File-name leftovers that mean nothing to a reader: underscores as separators, "DO NOT EDIT", a registry id prefix. */
 export function humanizeTitle(raw: string): string {
@@ -53,6 +66,7 @@ export function groupSources(sources: SourceInput[]): DisplaySource[] {
     if (!row.url && s.citationUrl) row.url = s.citationUrl;
     const heading = s.heading?.replace(/\s+/g, " ").trim();
     if (heading && heading !== s.documentTitle && !row.sections.includes(heading) && row.sections.length < MAX_SECTIONS) row.sections.push(heading);
+    if (s.updated && (!row.updated || s.updated > row.updated)) row.updated = s.updated;
     if (s.restriction === OUTDATED_CAVEAT) row.outdated = true;
     else if (s.restriction && !row.restriction) row.restriction = s.restriction;
   }

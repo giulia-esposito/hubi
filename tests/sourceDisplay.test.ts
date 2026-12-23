@@ -50,3 +50,22 @@ describe("outdated sources", () => {
     assert.equal(rows[2].outdated, undefined);
   });
 });
+
+describe("source dates and the outdated notice", () => {
+  test("keeps the most recent update date of a document's passages", () => {
+    const rows = groupSources([
+      { documentTitle: "A", heading: null, citationUrl: null, updated: "2026-05-01" },
+      { documentTitle: "A", heading: null, citationUrl: null, updated: "2026-10-01" },
+      { documentTitle: "B", heading: null, citationUrl: null },
+    ]);
+    assert.equal(rows[0].updated, "2026-10-01");
+    assert.equal(rows[1].updated, undefined);
+  });
+  test("names the flagged sources, or counts them when there are many, and says nothing when none is flagged", async () => {
+    const { outdatedNotice } = await import("../lib/ui/sourceDisplay.ts");
+    const row = (title: string, outdated?: boolean) => ({ title, url: null, sections: [], outdated });
+    assert.equal(outdatedNotice([row("A"), row("B")]), null);
+    assert.equal(outdatedNotice([row("A", true), row("B"), row("C", true)]), "Possibly outdated: A, C. Confirm before sharing with a client.");
+    assert.equal(outdatedNotice([row("A", true), row("B", true), row("C", true), row("D", true), row("E")]), "Possibly outdated: 4 of the 5 sources. Confirm before sharing with a client.");
+  });
+});

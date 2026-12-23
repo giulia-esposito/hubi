@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { groupSources } from "../lib/ui/sourceDisplay.ts";
+import { groupSources, outdatedNotice } from "../lib/ui/sourceDisplay.ts";
+import { formatSourceDate } from "../lib/governance/sourceFacts.ts";
 import { FEEDBACK_TAGS, FEEDBACK_TAG_LABELS, type FeedbackTag } from "../lib/runtime/feedbackTags.ts";
 import { CONVERSATION_TTL_MS, clearConversation, loadConversation, saveConversation, type KeyValueStore } from "../lib/runtime/conversationStore.ts";
 
@@ -17,6 +18,8 @@ interface SourceRef {
   regionLabel?: string;
   /** The Content Registry's caveat for an Eligible with Restrictions source. */
   restriction?: string;
+  /** The source's last-updated date (YYYY-MM-DD). */
+  updated?: string;
 }
 
 interface ChatMessage {
@@ -168,10 +171,10 @@ function SourcesList({ sources }: { sources: SourceRef[] }) {
   const rows = groupSources(sources);
   if (rows.length === 0) return null;
   const restricted = rows.filter((r) => r.restriction);
-  const outdated = rows.some((r) => r.outdated);
+  const outdated = outdatedNotice(rows);
   return (
     <div className="sources">
-      {outdated && <div className="source-restriction">Some sources may be outdated: confirm before sharing with a client. They are flagged in the list below.</div>}
+      {outdated && <div className="source-restriction">{outdated}</div>}
       {restricted.map((r) => (
         <div key={r.title} className="source-restriction">
           Usage note for {r.title}: {r.restriction}
@@ -191,6 +194,7 @@ function SourcesList({ sources }: { sources: SourceRef[] }) {
               ) : (
                 <span>{r.title} (no link available)</span>
               )}
+              {r.updated && <span className="source-sections">Updated {formatSourceDate(r.updated)}</span>}
               {r.outdated && <span className="source-flag">Possibly outdated</span>}
               {r.sections.length > 0 && <span className="source-sections">{r.sections.join(" · ")}</span>}
             </li>

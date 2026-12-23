@@ -1,4 +1,5 @@
 import type { Chunk } from "../ingestion/chunk.ts";
+import { SYNONYM_WEIGHT, synonymPhrases } from "./synonyms.ts";
 
 export interface ScoredChunk {
   chunk: Chunk;
@@ -106,6 +107,7 @@ export function search(index: RetrievalIndex, query: string, topK = 5): ScoredCh
   const queryTerms = Array.from(new Set(tokenize(query)));
   if (queryTerms.length === 0) return [];
   const weights = new Map<string, number>(queryTerms.map((t) => [t, 1]));
+  for (const phrase of synonymPhrases(query)) for (const t of tokenize(phrase)) if (!weights.has(t) && index.docFreq.has(t)) weights.set(t, SYNONYM_WEIGHT);
   // Only for a rare word (the specific one in a question, such as "duplicated"): common words already find their passages, and adding forms to them moved the ranking of questions that work.
   for (const t of queryTerms) if ((index.docFreq.get(t) ?? 0) <= RARE_WORD_DOCS) for (const form of wordForms(t)) if (!weights.has(form) && index.docFreq.has(form)) weights.set(form, WORD_FORM_WEIGHT);
 
